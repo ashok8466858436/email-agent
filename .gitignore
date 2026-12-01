@@ -1,0 +1,38 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+
+# LangGraph local runtime
+.langgraph_api/
+
+# Logs
+*.log
+
+# Local scratch notes
+data.txt
+
+# UI (see also UI/.gitignore)
+UI/node_modules/
+UI/dist/

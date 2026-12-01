@@ -49,6 +49,10 @@ function AuthenticatedApp() {
       .catch((err: unknown) => setGraphError(err instanceof Error ? err.message : String(err)))
   }, [signal, isAdmin])
 
+  useEffect(() => {
+    if (route.name === 'team' && !isAdmin) navigate({ name: 'dashboard' })
+  }, [route.name, isAdmin, navigate])
+
   const refreshAll = () => {
     setSignal((s) => s + 1)
     setSpinning(true)

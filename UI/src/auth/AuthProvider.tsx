@@ -12,7 +12,7 @@ function loadStored(): AuthUser | null {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw) as AuthUser
-    if (!parsed.token || !parsed.refreshToken || parsed.refreshExpiresAt <= Date.now()) return null
+    if (!parsed.token || !parsed.refreshToken || !parsed.email || parsed.refreshExpiresAt <= Date.now()) return null
     return parsed
   } catch {
     return null
@@ -24,6 +24,7 @@ function toAuthUser(res: LoginResponse): AuthUser {
   return {
     token: res.access_token,
     username: res.username,
+    email: res.email,
     role: res.role,
     expiresAt: now + res.expires_in * 1000,
     refreshToken: res.refresh_token,
@@ -46,6 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem(STORAGE_KEY)
     setAuthToken(null)
     setUser(null)
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#/`)
   }, [])
 
   const store = useCallback((next: AuthUser) => {

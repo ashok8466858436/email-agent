@@ -4,6 +4,7 @@ import type { Credentials, UserRole } from '../api'
 export interface AuthUser {
   token: string
   username: string
+  email: string
   role: UserRole
   expiresAt: number
   refreshToken: string

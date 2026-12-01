@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { api } from '../api'
+import { useAuth } from '../auth/authContext'
 import { Banner, Button, Field, Input, Textarea } from './ui'
 
 interface Props {
@@ -10,24 +11,21 @@ interface Props {
 
 const SAMPLES = {
   complaint: {
-    sender: 'rahul@example.com',
     subject: 'Order arrived damaged',
     body: 'Hi,\nMy order #4521 arrived with a cracked screen. This is the second time. I want a replacement or a refund.\nRahul',
   },
   promotional: {
-    sender: 'priya@example.com',
     subject: 'Save 40% on our business software this week',
     body: 'Hello,\nUpgrade your business toolkit with our limited-time offer. Get 40% off an annual subscription when you purchase before Friday.\nTo unsubscribe, visit https://example.com/unsubscribe.',
   },
   wish: {
-    sender: 'anita@example.com',
     subject: 'Happy anniversary to the team!',
     body: 'Congratulations on 10 years! Wishing you all continued success.\nAnita',
   },
 }
 
 export function NewEmailForm({ onCreated, onCancel }: Props) {
-  const [sender, setSender] = useState('')
+  const sender = useAuth().user?.email ?? ''
   const [subject, setSubject] = useState('')
   const [body, setBody] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -35,7 +33,6 @@ export function NewEmailForm({ onCreated, onCancel }: Props) {
 
   const fillSample = (key: keyof typeof SAMPLES) => {
     const sample = SAMPLES[key]
-    setSender(sample.sender)
     setSubject(sample.subject)
     setBody(sample.body)
   }
@@ -65,8 +62,8 @@ export function NewEmailForm({ onCreated, onCancel }: Props) {
           </button>
         ))}
       </div>
-      <Field label="Sender">
-        <Input type="email" required value={sender} onChange={(e) => setSender(e.target.value)} placeholder="customer@example.com" />
+      <Field label="Sender" hint="Test emails are always sent as you (the signed-in user).">
+        <Input type="email" value={sender} readOnly disabled />
       </Field>
       <Field label="Subject">
         <Input required value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="What is this email about?" />

@@ -717,6 +717,15 @@ button {
   box-shadow: var(--ring);
 }
 
+.input:disabled,
+.input:disabled:hover {
+  background: var(--surface-2, #f1f3f8);
+  color: var(--text-2, #5b6478);
+  border-color: var(--border-strong);
+  cursor: not-allowed;
+  opacity: 0.85;
+}
+
 .textarea {
   height: auto;
   min-height: 140px;
@@ -2318,9 +2327,9 @@ code, .code-block { font-variant-numeric: tabular-nums; }
 
 .navbar-inner {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
   align-items: center;
-  gap: 20px;
+  column-gap: 24px;
 }
 .navbar-inner > .brand { justify-self: start; display: inline-flex; align-items: center; gap: 12px; min-width: 0; }
 .navbar-inner > .nav-tabs { justify-self: center; display: inline-flex; align-items: center; }
@@ -2336,7 +2345,15 @@ code, .code-block { font-variant-numeric: tabular-nums; }
   flex-shrink: 0;
   box-sizing: border-box;
 }
-.refresh-btn { gap: 8px; padding: 0 14px; border-radius: 12px; }
+.refresh-btn {
+  gap: 8px; padding: 0 14px; margin: 0; border-radius: 12px;
+  justify-content: center; vertical-align: middle;
+  font-size: 0.8rem; font-weight: 600; line-height: 1;
+  background: rgba(255, 255, 255, 0.85);
+}
+.refresh-btn:hover { transform: none; }
+.refresh-btn svg { display: block; flex-shrink: 0; transform-origin: 50% 50%; }
+.refresh-btn span { display: inline-block; line-height: 1; }
 .navbar-status { gap: 8px; padding: 0 14px; border-radius: 12px; font-size: 0.8rem; font-weight: 600; color: var(--text-2); }
 .user-chip {
   gap: 10px;
@@ -2363,8 +2380,8 @@ code, .code-block { font-variant-numeric: tabular-nums; }
 }
 .logout-btn:hover { background: rgba(239, 68, 68, 0.1); color: #dc2626; }
 
-@media (max-width: 1080px) {
-  .navbar-inner { grid-template-columns: auto 1fr auto; }
+@media (max-width: 1280px) {
+  .navbar-inner { grid-template-columns: auto minmax(0, 1fr) auto; }
   .navbar-inner > .nav-tabs { justify-self: center; }
   .refresh-btn span, .navbar-status { display: none; }
   .refresh-btn { width: 40px; padding: 0; justify-content: center; }

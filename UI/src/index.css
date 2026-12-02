@@ -56,7 +56,7 @@
 
   color-scheme: light;
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: 16px; /* base size: every rem in this file scales from it */
   line-height: 1.6;
   color: var(--text);
   background: var(--bg);
@@ -190,7 +190,7 @@ button {
   border-radius: 11px;
   background: var(--gradient);
   color: #fff;
-  font-size: 18px;
+  font-size: 20.5px;
   box-shadow: var(--shadow-primary);
 }
 
@@ -1454,7 +1454,7 @@ svg.graph .node rect {
 svg.graph .node text {
   fill: var(--n-text, var(--text));
   font-family: var(--font-display);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
 }
 
@@ -2007,7 +2007,7 @@ th[aria-sort="ascending"] .sort-indicator, th[aria-sort="descending"] .sort-indi
   height: 40px; padding: 0 14px;
   border: 1px solid var(--border-strong); border-radius: var(--radius);
   background: var(--surface); color: var(--text);
-  font: inherit; font-weight: 500; font-size: 14px; cursor: pointer;
+  font: inherit; font-weight: 500; font-size: 16px; cursor: pointer;
   box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04);
   transition: all 0.18s ease;
 }
@@ -2020,7 +2020,7 @@ th[aria-sort="ascending"] .sort-indicator, th[aria-sort="descending"] .sort-indi
 .filter-toggle-badge {
   min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
   display: inline-flex; align-items: center; justify-content: center;
-  font-size: 11px; font-weight: 700;
+  font-size: 12.5px; font-weight: 700;
   background: var(--primary); color: #fff;
 }
 .filter-toggle.is-active .filter-toggle-badge { background: #fff; color: var(--primary-600); }
@@ -2047,7 +2047,7 @@ th[aria-sort="ascending"] .sort-indicator, th[aria-sort="descending"] .sort-indi
 .col-filter.has-value { border-color: var(--primary); background: var(--primary-50); color: var(--primary-600); }
 .col-filter input {
   flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
-  font: inherit; font-size: 13px; color: var(--text);
+  font: inherit; font-size: 15px; color: var(--text);
 }
 .col-filter input::placeholder { color: var(--text-3); }
 .col-filter button {
@@ -2056,7 +2056,7 @@ th[aria-sort="ascending"] .sort-indicator, th[aria-sort="descending"] .sort-indi
   background: transparent; color: inherit; cursor: pointer;
 }
 .col-filter button:hover { background: var(--primary-100); }
-.col-filter-select select { height: 34px; font-size: 13px; }
+.col-filter-select select { height: 34px; font-size: 15px; }
 
 /* ---------- Outfit everywhere ---------- */
 button, input, select, textarea, code, pre, kbd, samp, .code-block {
@@ -2293,12 +2293,12 @@ code, .code-block { font-variant-numeric: tabular-nums; }
 .login-input .input { width: 100%; padding-left: 36px; }
 .login-card .btn { width: 100%; justify-content: center; }
 .login-quick { display: flex; flex-direction: column; gap: 8px; }
-.login-quick-label { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-2); }
+.login-quick-label { font-size: 13.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-2); }
 .login-quick-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .login-card .login-quick-chip {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   padding: 9px 10px; border: 1px solid var(--border); border-radius: var(--radius);
-  background: var(--surface-2); color: var(--text-2); font-size: 13px; font-weight: 600;
+  background: var(--surface-2); color: var(--text-2); font-size: 15px; font-weight: 600;
   cursor: pointer; transition: all .15s ease;
 }
 .login-card .login-quick-chip:hover { border-color: var(--primary); color: var(--primary-600); background: var(--primary-50); }

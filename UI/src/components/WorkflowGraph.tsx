@@ -43,6 +43,15 @@ export function WorkflowGraph({ graph, workflow }: Props) {
   const paused = new Set(workflow?.paused_at ?? [])
   const next = new Set(workflow?.next ?? [])
 
+  // visited_nodes is in execution order, so the path actually taken is each node followed by the next one
+  // (plus the node it is paused at / about to run). Only those edges are highlighted; a branch whose
+  // endpoints were both visited by other routes (e.g. classify_email -> __end__) stays grey.
+  const path = [...(workflow?.visited_nodes ?? [])]
+  for (const id of [...(workflow?.paused_at ?? []), ...(workflow?.next ?? [])]) {
+    if (!path.includes(id)) path.push(id)
+  }
+  const takenEdges = new Set(path.slice(1).map((target, i) => `${path[i]}->${target}`))
+
   const stateOf = (id: string): NodeState => {
     if (paused.has(id)) return 'paused'
     if (next.has(id)) return 'next'
@@ -77,7 +86,7 @@ export function WorkflowGraph({ graph, workflow }: Props) {
           const from = positions[edge.source]
           const to = positions[edge.target]
           if (!from || !to) return null
-          const taken = visited.has(edge.source) && (visited.has(edge.target) || paused.has(edge.target) || next.has(edge.target))
+          const taken = takenEdges.has(`${edge.source}->${edge.target}`)
           const y1 = from.y + NODE_H / 2
           const y2 = to.y - NODE_H / 2
           const midY = (y1 + y2) / 2

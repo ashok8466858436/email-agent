@@ -5,7 +5,6 @@ from langchain_core.runnables import RunnableConfig
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import StateSnapshot
 
-from src.enums.email_enums import EmailStatus
 from src.dto.email.email_payloads import (
     GraphEdge,
     GraphNode,
@@ -15,6 +14,7 @@ from src.dto.email.email_payloads import (
     WorkflowResponse,
     WorkflowTask,
 )
+from src.enums.email_enums import EmailStatus
 
 START_NODE = "__start__"
 END_NODE = "__end__"
@@ -62,12 +62,32 @@ def get_graph_structure(graph: CompiledStateGraph) -> GraphStructureResponse:
     )
 
 
+def _checkpoint_id(config: RunnableConfig | None) -> str | None:
+    return (config or {}).get("configurable", {}).get("checkpoint_id")
+
+
+def _lineage(snapshots: list[StateSnapshot], current: StateSnapshot) -> list[StateSnapshot]:
+    """`current` and its ancestors, newest first."""
+    by_id = {_checkpoint_id(s.config): s for s in snapshots}
+    chain: list[StateSnapshot] = []
+    node: StateSnapshot | None = by_id.get(_checkpoint_id(current.config))
+    while node is not None:
+        chain.append(node)
+        node = by_id.get(_checkpoint_id(node.parent_config))
+    return chain
+
+
 async def get_workflow(graph: CompiledStateGraph, thread_id: str, status: EmailStatus) -> WorkflowResponse:
     """Reads the LangGraph checkpoints of one thread and derives where execution is / stopped."""
     config = RunnableConfig(configurable={"thread_id": thread_id})
     current = await graph.aget_state(config)
-    # aget_state_history is newest-first; the UI wants chronological order.
-    history = [_to_checkpoint(s) async for s in graph.aget_state_history(config)][::-1]
+    snapshots = [s async for s in graph.aget_state_history(config)]  # newest first, all branches
+    if status == EmailStatus.PENDING_APPROVAL and not current.interrupts:
+        # A failed approval left a dead run on top; the live state is the checkpoint still paused at the
+        # interrupt (the next approve resumes from it).
+        current = next((s for s in snapshots if s.interrupts and "human_approval" in s.next), current)
+    # Only the branch leading to `current` (a retried approval forks the thread); chronological for the UI.
+    history = [_to_checkpoint(s) for s in _lineage(snapshots, current)][::-1]
 
     has_checkpoints = bool(history)
     interrupts = [WorkflowInterrupt(id=i.id, value=_encode(i.value)) for i in current.interrupts]

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api } from '../api'
+import { useAuth } from '../auth/authContext'
 import type { ApprovalDecision, WorkflowInterrupt } from '../types'
 import { Banner, Button, Card, Field, Input, Textarea } from './ui'
 
@@ -10,21 +11,18 @@ interface Props {
 }
 
 export function ApprovalPanel({ threadId, interrupts, onDone }: Props) {
-  const [approvedBy, setApprovedBy] = useState('')
+  const { user } = useAuth()
+  // Display only: the server records the signed-in user as approved_by.
+  const approvedBy = user?.email ?? ''
   const [comment, setComment] = useState('')
   const [submitting, setSubmitting] = useState<ApprovalDecision | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const submit = async (decision: ApprovalDecision) => {
-    if (!approvedBy.trim()) {
-      setError('Enter your name before deciding.')
-      return
-    }
     setSubmitting(decision)
     setError(null)
     try {
       await api.approve(threadId, {
-        approved_by: approvedBy.trim(),
         decision,
         comment: comment.trim() || null,
       })
@@ -55,7 +53,7 @@ export function ApprovalPanel({ threadId, interrupts, onDone }: Props) {
       )}
       <div className="form-grid">
         <Field label="Approved by">
-          <Input value={approvedBy} onChange={(e) => setApprovedBy(e.target.value)} placeholder="manager@example.com" />
+          <Input value={approvedBy} disabled readOnly />
         </Field>
         <Field label="Comment (optional)">
           <Textarea rows={2} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Add context for the decision" />

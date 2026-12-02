@@ -28,7 +28,7 @@ class EmailClassification(BaseModel):
 
 
 class ApprovalRequest(BaseModel):
-    approved_by: str
+    # approved_by is not accepted from the client: the server records the signed-in user.
     decision: ApprovalDecision
     comment: str | None = None
 

@@ -36,8 +36,8 @@ export interface EmailProcessResponse {
   reply_content: string | null
 }
 
+// approved_by is set by the server from the signed-in user.
 export interface ApprovalRequest {
-  approved_by: string
   decision: ApprovalDecision
   comment?: string | null
 }

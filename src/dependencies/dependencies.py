@@ -6,10 +6,10 @@ from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.repository import repository
-from src.models.models import User, UserRole
-from src.service.auth_service import decode_access_token
 from src.config.db_config import get_session
+from src.models.models import User, UserRole
+from src.repository import repository
+from src.service.auth_service import decode_access_token
 
 _bearer = HTTPBearer(auto_error=False)
 

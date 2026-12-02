@@ -1,3 +1,4 @@
+from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.enums.email_enums import ApprovalDecision
@@ -16,3 +17,7 @@ class ApprovalRepository:
         await self.session.commit()
         await self.session.refresh(approval)
         return approval
+
+    async def delete_for_email(self, email_id: int) -> None:
+        await self.session.execute(delete(EmailApproval).where(EmailApproval.email_id == email_id))
+        await self.session.commit()

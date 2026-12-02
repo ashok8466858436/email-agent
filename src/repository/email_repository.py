@@ -1,8 +1,8 @@
-from sqlalchemy import Select, func, or_, select, update
+from sqlalchemy import Select, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.enums.email_enums import EmailSortField, EmailStatus, EmailType, SortOrder
 from src.dto.email.email_payloads import EmailSearchFilters
+from src.enums.email_enums import EmailSortField, EmailStatus, EmailType, SortOrder
 from src.models.email_models import Email
 
 
@@ -81,4 +81,9 @@ class EmailRepository:
         if email_type is not None:
             values["email_type"] = email_type
         await self.session.execute(update(Email).where(Email.id == email_id).values(**values))
+        await self.session.commit()
+
+    async def delete(self, email_id: int) -> None:
+        """Deletes an email; its approvals and replies go with it (ON DELETE CASCADE)."""
+        await self.session.execute(delete(Email).where(Email.id == email_id))
         await self.session.commit()

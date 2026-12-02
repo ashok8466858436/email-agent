@@ -1,6 +1,6 @@
 import asyncio
 import unittest
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import TypedDict
 
 from fastapi import FastAPI
@@ -9,13 +9,19 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
-from src.dependencies.graph_dependency import get_graph
-from src.dependencies.service_dependency import get_email_service
+from src.advice.exception_handlers import register_exception_handlers
 from src.controller.email_controller import router as email_router
 from src.controller.graph_controller import router as graph_router
-from enums.email_enums import EmailSortField, EmailStatus, EmailType, SortOrder
-from src.dto.email.email_payloads import EmailPageResponse, EmailSummaryResponse
+from src.dependencies.graph_dependency import get_graph
+from src.dependencies.service_dependency import get_email_service
+from src.dto.email.email_payloads import (
+    EmailPageResponse,
+    EmailSearchFilters,
+    EmailSummaryResponse,
+)
+from src.enums.email_enums import EmailSortField, EmailStatus, EmailType, SortOrder
 from src.exception.email_exceptions import EmailNotFoundError
+from src.service import workflow_service
 
 
 class State(TypedDict, total=False):
@@ -64,7 +70,7 @@ class FakeService:
 
     async def list_emails(self, limit: int, offset: int):
         self.list_args = (limit, offset)
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         return [
             EmailSummaryResponse(
                 thread_id="t1",
@@ -78,7 +84,17 @@ class FakeService:
         ]
 
 
-    async def search_emails(self, filters, sort_by, order, page, page_size):
+    async def get_workflow(self, thread_id: str, graph):
+        return await workflow_service.get_workflow(graph, thread_id, await self.get_status(thread_id))
+
+    async def search_emails(
+        self, *, page, page_size, sort_by, order, search=None, sender=None, subject=None,
+        thread_id=None, email_status=None, email_type=None,
+    ):
+        filters = EmailSearchFilters(
+            search=search, sender=sender, subject=subject, thread_id=thread_id,
+            status=email_status, email_type=email_type,
+        )
         self.search_args = (filters, sort_by, order, page, page_size)
         items = await self.list_emails(page_size, 0)
         return EmailPageResponse(items=items, total=21, page=page, page_size=page_size, total_pages=3)
@@ -103,6 +119,7 @@ class WorkflowEndpointTests(unittest.TestCase):
         app = FastAPI()
         app.include_router(email_router)
         app.include_router(graph_router)
+        register_exception_handlers(app)
         app.dependency_overrides[get_email_service] = lambda: self.service
         app.dependency_overrides[get_graph] = lambda: self.graph
         self.client = TestClient(app)

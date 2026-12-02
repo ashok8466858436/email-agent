@@ -8,7 +8,12 @@ from src.exception.auth_exceptions import (
     UserAlreadyExistsError,
     UserNotFoundError,
 )
-from src.exception.email_exceptions import DuplicateThreadError, EmailNotFoundError, InvalidEmailStateError
+from src.exception.email_exceptions import (
+    DuplicateThreadError,
+    EmailNotFoundError,
+    EmailProcessingError,
+    InvalidEmailStateError,
+)
 
 _STATUS_BY_EXCEPTION: dict[type[Exception], int] = {
     InvalidCredentialsError: status.HTTP_401_UNAUTHORIZED,
@@ -19,6 +24,7 @@ _STATUS_BY_EXCEPTION: dict[type[Exception], int] = {
     EmailNotFoundError: status.HTTP_404_NOT_FOUND,
     DuplicateThreadError: status.HTTP_409_CONFLICT,
     InvalidEmailStateError: status.HTTP_409_CONFLICT,
+    EmailProcessingError: status.HTTP_502_BAD_GATEWAY,
 }
 
 

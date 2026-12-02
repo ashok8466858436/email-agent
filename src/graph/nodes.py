@@ -5,11 +5,11 @@ from typing import Any
 
 from langgraph.types import interrupt
 
-from src.properties.app_properties import get_config
 from src.config.db_config import SessionLocal
-from src.enums.email_enums import ApprovalDecision, EmailStatus, EmailType
 from src.dto.email.email_payloads import EmailRequest
+from src.enums.email_enums import ApprovalDecision, EmailStatus, EmailType
 from src.graph.state import EmailState
+from src.properties.app_properties import get_config
 from src.service.email_service import EmailService, email_classifier
 from src.utils.llm_utils import get_llm
 

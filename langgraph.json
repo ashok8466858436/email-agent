@@ -3,6 +3,6 @@
   "graphs": {
     "agent": "./src/graph/graph.py:graph"
   },
-  "env": "./src/properties/.env",
-  "python_version": "3.13"
+  "env": "./.env",
+  "python_version": "3.14"
 }

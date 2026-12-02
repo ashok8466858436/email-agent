@@ -1,4 +1,6 @@
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from uuid import uuid4
 
 from langchain_core.exceptions import OutputParserException
@@ -7,10 +9,11 @@ from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import Command
 from openai import OpenAIError
 from pydantic import ValidationError
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.enums.email_enums import ApprovalDecision, EmailSortField, EmailStatus, EmailType, SortOrder
+from src.config.db_config import engine
 from src.dto.email.email_payloads import (
     ApprovalRequest,
     EmailClassification,
@@ -24,19 +27,30 @@ from src.dto.email.email_payloads import (
     ThreadIdResponse,
     WorkflowResponse,
 )
-from src.service import workflow_service
+from src.enums.email_enums import (
+    ApprovalDecision,
+    EmailSortField,
+    EmailStatus,
+    EmailType,
+    SortOrder,
+)
 from src.exception.email_exceptions import (
     DuplicateThreadError,
     EmailNotFoundError,
+    EmailProcessingError,
     InvalidEmailStateError,
 )
 from src.models.email_models import Email
 from src.repository.approval_repository import ApprovalRepository
 from src.repository.email_repository import EmailRepository
 from src.repository.reply_repository import ReplyRepository
+from src.service import workflow_service
 from src.utils.llm_utils import get_llm
 
 logger = logging.getLogger(__name__)
+
+# Advisory-lock namespace for approvals (two-key form, so it never collides with the migration lock).
+_APPROVAL_LOCK_NS = 7_340_002
 
 CLASSIFIER_PROMPT = """You are an email classifier. Classify the email into exactly one category:
 - PROMOTIONAL: marketing, offers, discounts, newsletters, advertisements
@@ -81,23 +95,45 @@ class EmailService:
             await self.session.rollback()
             raise DuplicateThreadError(f"thread_id '{payload.thread_id}' already exists") from exc
 
-        await graph.ainvoke(
-            {"email_id": email.id, **payload.model_dump()},
-            config=_thread_config(payload.thread_id),
-        )
+        # The insert and each graph node commit separately (nodes use their own sessions, the checkpointer its
+        # own connection), so a single DB transaction can't span the run. If the run fails, undo it instead.
+        try:
+            await graph.ainvoke(
+                {"email_id": email.id, **payload.model_dump()},
+                config=_thread_config(payload.thread_id),
+            )
+        except Exception as exc:
+            logger.exception("Workflow failed for thread %s; rolling back the received email", payload.thread_id)
+            await self._discard_email(email.id, payload.thread_id, graph)
+            raise EmailProcessingError(
+                f"Processing email '{payload.thread_id}' failed and it was not saved: {exc}"
+            ) from exc
         return await self._process_response(payload.thread_id)
 
     async def approve_email(
-        self, thread_id: str, payload: ApprovalRequest, graph: CompiledStateGraph
+        self, thread_id: str, payload: ApprovalRequest, approved_by: str, graph: CompiledStateGraph
     ) -> EmailProcessResponse:
-        email = await self._get_email(thread_id)
-        if email.status != EmailStatus.PENDING_APPROVAL:
-            raise InvalidEmailStateError(f"Email is not pending approval (status={email.status.value})")
+        # One decision at a time per thread: a concurrent approve gets 409 instead of resuming the run twice.
+        async with self._approval_lock(thread_id):
+            # Read the status only after taking the lock, so a decision that just finished is seen.
+            email = await self._get_email(thread_id)
+            if email.status != EmailStatus.PENDING_APPROVAL:
+                raise InvalidEmailStateError(f"Email is not pending approval (status={email.status.value})")
 
-        await graph.ainvoke(
-            Command(resume=payload.model_dump(mode="json")),
-            config=_thread_config(thread_id),
-        )
+            # Normally this is the latest checkpoint. After a failed approval it is the earlier checkpoint that
+            # was paused at human_approval, so the retry forks from there instead of the failed run.
+            resume_config = await self._paused_checkpoint(thread_id, graph)
+            try:
+                await graph.ainvoke(
+                    Command(resume={**payload.model_dump(mode="json"), "approved_by": approved_by}),
+                    config=resume_config,
+                )
+            except Exception as exc:
+                logger.exception("Approval workflow failed for thread %s; restoring PENDING_APPROVAL", thread_id)
+                await self._restore_pending_approval(email.id)
+                raise EmailProcessingError(
+                    f"Processing the decision for '{thread_id}' failed; it is pending approval again: {exc}"
+                ) from exc
         return await self._process_response(thread_id)
 
     async def get_email(self, thread_id: str) -> EmailDetailResponse:
@@ -198,6 +234,56 @@ class EmailService:
         await self.emails.update(email_id, EmailStatus.REPLIED)
 
     # ---- helpers ----
+
+    @staticmethod
+    @asynccontextmanager
+    async def _approval_lock(thread_id: str) -> AsyncIterator[None]:
+        """Postgres session-level advisory lock keyed by thread_id; works across processes/instances.
+        Non-blocking: if another decision for this thread is in progress, fail fast with 409."""
+        async with engine.connect() as conn:
+            conn = await conn.execution_options(isolation_level="AUTOCOMMIT")
+            params = {"ns": _APPROVAL_LOCK_NS, "t": thread_id}
+            acquired = await conn.scalar(text("SELECT pg_try_advisory_lock(:ns, hashtext(:t))"), params)
+            if not acquired:
+                raise InvalidEmailStateError(f"A decision for '{thread_id}' is already being processed")
+            try:
+                yield
+            finally:
+                await conn.execute(text("SELECT pg_advisory_unlock(:ns, hashtext(:t))"), params)
+
+    @staticmethod
+    async def _paused_checkpoint(thread_id: str, graph: CompiledStateGraph) -> RunnableConfig:
+        """Config of the newest checkpoint waiting at the human_approval interrupt."""
+        config = _thread_config(thread_id)
+        async for snapshot in graph.aget_state_history(config):  # newest first
+            if "human_approval" in snapshot.next and snapshot.interrupts:
+                return snapshot.config
+        raise InvalidEmailStateError(f"Workflow for '{thread_id}' is not waiting for approval")
+
+    async def _restore_pending_approval(self, email_id: int) -> None:
+        """Compensating rollback for a failed approval: drop what the run recorded and reopen the decision.
+        Never masks the original error."""
+        try:
+            await self.session.rollback()
+            await self.approvals.delete_for_email(email_id)
+            await self.replies.delete_for_email(email_id)
+            await self.emails.update(email_id, EmailStatus.PENDING_APPROVAL)
+        except Exception:
+            logger.exception("Could not restore PENDING_APPROVAL for email %s", email_id)
+
+    async def _discard_email(self, email_id: int, thread_id: str, graph: CompiledStateGraph) -> None:
+        """Compensating rollback for a failed run: removes the email (approvals/replies cascade) and the
+        thread's checkpoints, so the same thread_id can be submitted again. Never masks the original error."""
+        try:
+            await self.session.rollback()
+            await self.emails.delete(email_id)
+        except Exception:
+            logger.exception("Could not delete email %s after failed workflow", email_id)
+        if graph.checkpointer is not None:
+            try:
+                await graph.checkpointer.adelete_thread(thread_id)
+            except Exception:
+                logger.exception("Could not delete checkpoints for thread %s", thread_id)
 
     async def _get_email(self, thread_id: str) -> Email:
         email = await self.emails.get_by_thread_id(thread_id)

@@ -4,8 +4,9 @@ from uuid import UUID
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from src.dependencies.service_dependency import get_email_service
+from src.advice.exception_handlers import register_exception_handlers
 from src.controller.email_controller import router
+from src.dependencies.service_dependency import get_email_service
 from src.exception.email_exceptions import EmailNotFoundError
 
 
@@ -18,6 +19,7 @@ class ThreadIdEndpointTests(unittest.TestCase):
     def setUp(self):
         app = FastAPI()
         app.include_router(router)
+        register_exception_handlers(app)
         app.dependency_overrides[get_email_service] = lambda: MissingEmailService()
         self.client = TestClient(app)
         self.addCleanup(self.client.close)

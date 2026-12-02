@@ -1,0 +1,6 @@
+{
+  "thread_id": "billing-0001",
+  "sender": "anna.lee@example.com",
+  "subject": "Question about the charge on my invoice INV-2026-1187",
+  "body": "Hi,\n\nI received invoice INV-2026-1187 for $84.50, but my order total at checkout was $74.50. Could you explain the extra $10 charge? Is it a shipping fee I missed? Please send me an updated invoice if it was a mistake.\n\nThanks,\nAnna Lee"
+}

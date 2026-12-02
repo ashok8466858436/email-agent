@@ -1,6 +1,8 @@
+import os
 from functools import lru_cache
 from pathlib import Path
 
+from dotenv import dotenv_values
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -28,6 +30,14 @@ class AppConfig(BaseSettings):
 
 @lru_cache
 def get_config() -> AppConfig:
-    """Returns the cached application config loaded from src/properties/.env."""
+    """Returns the cached application config loaded from the project-root .env."""
     # noinspection PyArgumentList
     return AppConfig()  # pyright: ignore[reportCallIssue]
+
+
+def export_tracing_env() -> None:
+    """LangChain/LangSmith read their settings from os.environ, which pydantic-settings does not populate.
+    Copies LANGSMITH_*/LANGCHAIN_* from .env into the environment (real environment variables win)."""
+    for key, value in dotenv_values(ENV_FILE).items():
+        if key.startswith(("LANGSMITH_", "LANGCHAIN_")) and value and key not in os.environ:
+            os.environ[key] = value

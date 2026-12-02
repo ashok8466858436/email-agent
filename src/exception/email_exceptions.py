@@ -8,3 +8,7 @@ class DuplicateThreadError(Exception):
 
 class InvalidEmailStateError(Exception):
     pass
+
+
+class EmailProcessingError(Exception):
+    """The workflow failed (e.g. the LLM call errored); the received email was rolled back."""

@@ -22,3 +22,13 @@ dependencies = [
     "sqlalchemy[asyncio]>=2.1.9",
     "uvicorn>=0.49.0",
 ]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's dependency markers in argument defaults are the intended usage, not mutable defaults.
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.Query",
+    "fastapi.Path",
+    "fastapi.Body",
+    "src.dependencies.dependencies.require_roles",
+]

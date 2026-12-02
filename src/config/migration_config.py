@@ -22,16 +22,26 @@ from alembic.script import ScriptDirectory
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from psycopg import AsyncConnection
 from psycopg.errors import UndefinedTable
-from sqlalchemy import Column, DateTime, MetaData, String, Table, func, insert, select, text
+from sqlalchemy import (
+    Column,
+    DateTime,
+    MetaData,
+    String,
+    Table,
+    func,
+    insert,
+    select,
+    text,
+)
 from sqlalchemy.engine import Connection
 
-from src.properties.app_properties import get_config
 from src.config.db_config import engine
 from src.exception.migration_exceptions import (
     MigrationChecksumError,
     MigrationFileMissingError,
     MigrationPendingError,
 )
+from src.properties.app_properties import get_config
 
 logger = logging.getLogger(__name__)
 

@@ -1,7 +1,8 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
 
+from src.dependencies.dependencies import get_current_user
 from src.dependencies.graph_dependency import GraphDep
 from src.dependencies.service_dependency import ServiceDep
 from src.dto.email.email_payloads import (
@@ -15,6 +16,7 @@ from src.dto.email.email_payloads import (
     ThreadIdResponse,
 )
 from src.enums.email_enums import EmailSortField, EmailStatus, EmailType, SortOrder
+from src.models.models import User
 from src.service.email_service import EmailService
 
 router = APIRouter(prefix="/emails", tags=["emails"])
@@ -68,9 +70,13 @@ async def receive_email(payload: EmailRequest, service: ServiceDep, graph: Graph
 
 @router.post("/{thread_id}/approve", response_model=EmailProcessResponse)
 async def approve_email(
-    thread_id: str, payload: ApprovalRequest, service: ServiceDep, graph: GraphDep
+    thread_id: str,
+    payload: ApprovalRequest,
+    service: ServiceDep,
+    graph: GraphDep,
+    current_user: User = Depends(get_current_user),
 ) -> EmailProcessResponse:
-    return await service.approve_email(thread_id, payload, graph)
+    return await service.approve_email(thread_id, payload, current_user.email, graph)
 
 
 @router.get("/{thread_id}", response_model=EmailDetailResponse)

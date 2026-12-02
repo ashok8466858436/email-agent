@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models.email_models import EmailReply
@@ -20,3 +20,7 @@ class ReplyRepository:
             select(EmailReply).where(EmailReply.email_id == email_id).order_by(EmailReply.sent_at.desc()).limit(1)
         )
         return result.scalar_one_or_none()
+
+    async def delete_for_email(self, email_id: int) -> None:
+        await self.session.execute(delete(EmailReply).where(EmailReply.email_id == email_id))
+        await self.session.commit()

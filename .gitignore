@@ -36,3 +36,4 @@ data.txt
 # UI (see also UI/.gitignore)
 UI/node_modules/
 UI/dist/
+/presentation/
